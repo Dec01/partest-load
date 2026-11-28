@@ -1,7 +1,7 @@
 ---
 title: Журнал операций над документацией
 status: current
-verified: 2026-09-07
+verified: 2026-11-28
 sources: []
 audience: maintainer
 allow_version_literals: true
@@ -11,6 +11,19 @@ allow_version_literals: true
 
 Хронология: что сделано с документацией и почему. Новые записи сверху.
 Формат строки: дата · операция (ingest / update / lint / restructure) · что затронуто.
+
+## 2026-11-28 · update · подготовка кандидата 0.4.0
+
+`Unreleased` свёрнут в датированный раздел 0.4.0; номер в `partest_load/__init__.py` поднят
+с 0.3.0 до 0.4.0. [[status]] различает подготовленный кандидат и последний опубликованный
+выпуск 0.3.0. Commit, push, тег и публикация на PyPI не выполнялись.
+
+## 2026-11-27 · update · Python 3.14 и partest 3.0.0
+
+README, `docs/PYPI.md` и [[status]] переведены на Python 3.14+; [[status]] также фиксирует
+пол `partest>=3.0.0,<4`. В `CHANGELOG.md` добавлен `Unreleased` с прекращением поддержки
+Python 3.10–3.13 и partest 2.x. Записи прошлых выпусков и прежние строки этого журнала не
+переписывались.
 
 ## 2026-10-18 · release · 0.3.0
 

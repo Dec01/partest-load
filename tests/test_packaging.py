@@ -126,10 +126,33 @@ def test_the_page_says_where_the_source_is(setup_py):
 
 def test_the_version_lives_in_exactly_one_place(setup_py):
     """`setup.py` читает номер из пакета; второй литерал — это как они тихо разъезжаются."""
+    from importlib import metadata
+
     from partest_load import __version__
 
     assert __version__ not in setup_py, "setup.py должен читать версию, а не повторять её"
     assert "version=version()" in setup_py
+    assert metadata.version("partest-load") == __version__
+
+
+def test_python_requirement_and_classifiers_match(setup_py):
+    """Установка и страница пакета обязаны заявлять одну поддерживаемую линию Python."""
+    assert 'python_requires=">=3.14"' in setup_py
+    classifiers = bracketed(setup_py, "classifiers=[")
+    versions = re.findall(r'"Programming Language :: Python :: (3\.\d+)"', classifiers)
+
+    assert versions == ["3.14"], (
+        "поддерживается только Python 3.14: классификаторы не должны обещать старые версии"
+    )
+
+
+def test_partest_dependency_tracks_the_verified_major(setup_py):
+    """Линия partest 3.x обязательна, следующий мажор не разрешается без проверки."""
+    declared = requirements(
+        re.findall(r'"([A-Za-z][^"]*)"', bracketed(setup_py, "install_requires=["))
+    )
+
+    assert ("partest", ">=3.0.0,<4") in declared
 
 
 def test_the_audited_requirements_match_what_the_package_declares(repo_root, setup_py):

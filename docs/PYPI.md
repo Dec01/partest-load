@@ -8,7 +8,7 @@ an HTML dashboard that is assembled entirely offline.
 pip install 'partest-load[report]'
 ```
 
-Python 3.10+. Without the `report` extra a run still executes and its results are still
+Python 3.14+. Without the `report` extra a run still executes and its results are still
 saved — only the HTML dashboard is missing. The extra carries `numpy`, `pandas`, `plotly` and
 `Jinja2`, which weigh more than everything else together.
 

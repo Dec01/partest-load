@@ -1,8 +1,8 @@
 ---
 title: Статус partest-load
 status: current
-verified: 2026-10-18
-sources: [partest_load/__init__.py, CHANGELOG.md, setup.py]
+verified: 2026-11-28
+sources: [partest_load/__init__.py, CHANGELOG.md, setup.py, requirements.txt]
 audience: agent
 allow_version_literals: true
 ---
@@ -16,14 +16,20 @@ allow_version_literals: true
 
 | | |
 |---|---|
-| Версия | 0.3.0, выпущена 2026-10-18 (ломающие правки поведения, см. `CHANGELOG.md`); 0.2.0 — 2026-09-23 |
-| PyPI | опубликованы 0.1.0, 0.2.0 и 0.3.0 |
+| Версия | 0.4.0, подготовленный кандидат 2026-11-28, ещё не выпущен; 0.3.0 — последний опубликованный выпуск от 2026-10-18 |
+| PyPI | опубликованы 0.1.0, 0.2.0 и 0.3.0; 0.4.0 подготовлена, но ещё не опубликована |
 | Политика версий | semver с поправкой на линию `0.x` — объявлена в начале `CHANGELOG.md` |
-| Python | ≥ 3.10; прогоном проверены 3.10 и 3.14 |
+| Python (0.4.0) | ≥ 3.14; прогоном проверен 3.14.4 |
 | Лицензия | MIT |
 | Под git | да, с 2026-09-07; удалённый `github.com/Dec01/partest-load`, ветка `master` |
 | Перенос | из `github.com/Dec01/load`; история прототипа не перенесена |
-| Пол `partest` | `>=2.1.0` — и в `setup.py`, и в метаданных выпущенного колеса |
+| Пол `partest` (0.4.0) | `>=3.0.0,<4` — и в `setup.py`, и в `requirements.txt` |
+
+## 0.4.0: переход на partest 3.0.0
+
+Кандидат переведён на Python 3.14 и `partest>=3.0.0,<4`. Поддержка Python 3.10–3.13
+и линии partest 2.x прекращена. Формат `load.profile`, определение `latency-percentile`
+и нагрузочное поведение не менялись.
 
 ## Что вошло в 0.3.0
 

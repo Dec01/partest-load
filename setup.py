@@ -50,13 +50,10 @@ setup(
         "partest_load": ["py.typed", "reporting/templates/*.j2"],
     },
     install_requires=[
-        # Нижняя граница — старшая опубликованная линия семейства, а не самая старая
-        # работающая. `>=1.8` пускал линию до слома 2.0, на которой здесь не прогоняется
-        # ничего, и вместе с ней её собственные полы зависимостей.
-        # Не «код требует нового», а защита потребителя: партии 2.0.x объявляют
-        # уязвимые полы requests и python-dotenv, и на минимальном разрешении они
-        # приезжают сюда транзитивно. 2.1.0 — первая, где они подняты.
-        "partest>=2.1.0",
+        # Рабочая линия семейства — partest 3.0.0. Верхняя граница не пускает следующий
+        # мажорный выпуск до отдельной проверки совместимости; прежняя линия 2.x больше
+        # не разрешается и не заявляется поддерживаемой.
+        "partest>=3.0.0,<4",
         # Именно с extra http2: клиент создаётся с http2=True, и без пакета `h2` httpx бросает
         # ImportError при создании клиента — то есть ни один воркер не отправляет ни одного
         # запроса. Перевести клиент на HTTP/1.1 было бы тише, но это другие измерения: у
@@ -123,10 +120,6 @@ setup(
         "Intended Audience :: Developers",
         "License :: OSI Approved :: MIT License",
         "Operating System :: OS Independent",
-        "Programming Language :: Python :: 3.10",
-        "Programming Language :: Python :: 3.11",
-        "Programming Language :: Python :: 3.12",
-        "Programming Language :: Python :: 3.13",
         "Programming Language :: Python :: 3.14",
         "Topic :: Software Development :: Testing",
         "Topic :: Software Development :: Testing :: Traffic Generation",
@@ -142,5 +135,5 @@ setup(
         "PyPI": "https://pypi.org/project/partest-load/",
         "partest": "https://github.com/Dec01/partest",
     },
-    python_requires=">=3.10",
+    python_requires=">=3.14",
 )

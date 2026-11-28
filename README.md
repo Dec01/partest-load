@@ -12,7 +12,7 @@ pip install 'partest-load[report]'   # с PyPI, вместе с дашбордо
 pip install -e ".[dev]"              # из рабочей копии плюс всё, что нужно прогону тестов
 ```
 
-Python 3.10–3.14.
+Python 3.14+.
 
 ## Что делает
 
