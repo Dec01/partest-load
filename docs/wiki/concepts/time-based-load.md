@@ -1,7 +1,7 @@
 ---
 title: Нагрузка задаётся временем
 status: current
-verified: 2026-12-21
+verified: 2026-12-22
 sources: [partest_load/__init__.py]
 audience: agent
 ---

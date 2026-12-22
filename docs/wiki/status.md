@@ -1,7 +1,7 @@
 ---
 title: Статус partest-load
 status: current
-verified: 2026-12-21
+verified: 2026-12-22
 sources: [partest_load/__init__.py, CHANGELOG.md, setup.py, requirements.txt]
 audience: agent
 allow_version_literals: true
@@ -16,8 +16,8 @@ allow_version_literals: true
 
 | | |
 |---|---|
-| Версия | 0.5.0, подготовленный кандидат 2026-12-21, ещё не выпущен; 0.3.0 — последний опубликованный выпуск от 2026-10-18. Подготовленная, но не опубликованная 0.4.0 входит в кандидат 0.5.0 |
-| PyPI | опубликованы 0.1.0, 0.2.0 и 0.3.0; 0.4.0 не публиковалась, 0.5.0 подготовлена |
+| Версия | 0.5.0, выпуск 2026-12-22: `load.profile`, семейные интеграции и redacted raw. Предыдущий выпуск — 0.4.0 от 2026-11-28 |
+| PyPI | опубликованы 0.1.0, 0.2.0, 0.3.0, 0.4.0 и 0.5.0; `pip index versions partest-load` показывает latest 0.5.0. Чистая установка 0.5.0 с partest 3.1.0 и Atlas 0.6.0, `pip check` и CLI подтверждены |
 | Политика версий | semver с поправкой на линию `0.x` — объявлена в начале `CHANGELOG.md` |
 | Python (0.5.0) | ≥ 3.14; прогоном проверен 3.14.4 |
 | Лицензия | MIT |
@@ -27,7 +27,7 @@ allow_version_literals: true
 
 ## 0.4.0: переход на partest 3.0.0
 
-Кандидат переведён на Python 3.14 и `partest>=3.0.0,<4`. Поддержка Python 3.10–3.13
+Выпуск 2026-11-28 переведён на Python 3.14 и `partest>=3.0.0,<4`. Поддержка Python 3.10–3.13
 и линии partest 2.x прекращена. Формат `load.profile`, определение `latency-percentile`
 и нагрузочное поведение не менялись.
 

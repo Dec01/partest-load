@@ -1,7 +1,7 @@
 ---
 title: Карта пакета
 status: current
-verified: 2026-12-21
+verified: 2026-12-22
 sources: [partest_load/__init__.py, partest_load/artifacts.py, partest_load/operation.py, setup.py]
 audience: agent
 ---

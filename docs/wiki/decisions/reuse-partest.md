@@ -1,7 +1,7 @@
 ---
 title: Переиспользовать partest, а не дублировать
 status: current
-verified: 2026-12-21
+verified: 2026-12-22
 sources: [setup.py]
 audience: maintainer
 ---

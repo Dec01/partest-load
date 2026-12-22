@@ -1,7 +1,7 @@
 ---
 title: Конфигурация и командная строка
 status: current
-verified: 2026-12-21
+verified: 2026-12-22
 sources: [partest_load/reporting/generator.py, partest_load/storage/result_store.py, partest_load/storage/redaction.py, partest_load/artifacts.py, partest_load/operation.py, partest_load/core/runner.py, partest_load/core/worker.py, partest_load/cli.py, partest_load/configs/endpoints.py, partest_load/configs/profiles.py, partest_load/engines/base.py, partest_load/engines/stress.py, partest_load/engines/batch.py, partest_load/core/client.py]
 audience: agent
 ---
