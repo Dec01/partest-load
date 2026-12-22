@@ -37,6 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 
+from .redaction import redact_raw_result
 from .schema import AggregatedMetrics, LoadTestRun, RequestResult
 from ..operation import check_operation, operation_key
 
@@ -247,12 +248,11 @@ def save_run_results(
     Оборванный на середине процесс не оставляет полупрогона, который отчёт примет за
     настоящий.
 
-    **`save_raw=True` пишет сырые результаты без маскировки**: тело запроса целиком
-    (`payload`), до 500 символов тела ответа на каждую ошибку (`error`) и адрес запроса с
-    подставленными значениями `path_params` (`url`). Там бывают учётные и персональные
-    данные. Предупреждения здесь нет намеренно: вызывающий передаёт флаг сам, по имени, и
-    узнаёт о содержимом отсюда; запись к тому же идёт после нагрузки, и предупреждение
-    опоздало бы. Командная строка предупреждает до нагрузки.
+    **`save_raw=True` пишет сырые результаты только после маскировки**: тело запроса и
+    вложенные значения проходят `partest.redact.redact_mapping`, свободный текст ошибки —
+    `redact_text`, адрес — `redact_url` (без учётных данных, query и fragment), заголовки —
+    `redact_headers`. Это не обезличивание произвольных бизнес-данных, поэтому raw остаётся
+    opt-in. Вызывающий передаёт флаг сам, по имени; командная строка предупреждает до нагрузки.
     """
     operation = _check_operation(operation)
     _check_slug(slug, "подпись эндпоинта")
@@ -268,7 +268,7 @@ def save_run_results(
 
     kept_raw: Optional[List[dict]] = None
     if save_raw and raw_results:
-        kept_raw = [RequestResult.model_validate(r)
+        kept_raw = [RequestResult.model_validate(redact_raw_result(r))
                     for r in sample_raw_results(raw_results, rng=rng)]
 
     run_data = LoadTestRun(

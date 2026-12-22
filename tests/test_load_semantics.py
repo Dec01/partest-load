@@ -312,7 +312,8 @@ class TestSaveRawWarns:
         assert cli.main(self._files(tmp_path) + ["--save-raw"]) == 0
         err = capsys.readouterr().err
         assert "--save-raw" in err
-        assert "без маскировки" in err
+        assert "partest.redact" in err
+        assert "не обезличиваются" in err
 
     def test_no_warning_without_the_flag(self, tmp_path, capsys):
         from partest_load import cli
@@ -324,7 +325,9 @@ class TestSaveRawWarns:
         from partest_load import cli
 
         text = " ".join(cli.build_parser().format_help().split())
-        assert "тела запросов целиком" in text
+        assert "partest.redact" in text
+        assert "--atlas-artifact" in text
+        assert "--atlas-keep-runs" in text
 
 
 # ── пороги остановки linear, ramp и batch ─────────────────────────────────────────────

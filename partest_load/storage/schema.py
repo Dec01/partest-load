@@ -96,6 +96,7 @@ class AggregatedMetrics(BaseModel):
     time_to_first_error_sec: Optional[float] = None
     degradation_slope_pct_per_min: Optional[float] = None
     degradation_status: Literal["stable", "minor", "moderate", "critical"] = "stable"
+    degradation_measured: bool = False
 
     @computed_field
     @property
@@ -128,6 +129,7 @@ class AggregatedMetrics(BaseModel):
             time_to_first_error_sec=metrics.time_to_first_error_sec,
             degradation_slope_pct_per_min=metrics.degradation_slope_pct_per_min,
             degradation_status=metrics.degradation_status,
+            degradation_measured=metrics.degradation_measured,
         )
 
 

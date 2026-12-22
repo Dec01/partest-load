@@ -10,7 +10,13 @@ from __future__ import annotations
 
 import pytest
 
-from partest_load.operation import check_operation, normalize_operation, operation_key
+from partest_load.operation import (
+    check_operation,
+    load_openapi_paths,
+    normalize_operation,
+    operation_from_concrete,
+    operation_key,
+)
 
 # Две операции, читаемые части которых после упрощения совпадают: различает их только хеш.
 TWINS = ("GET /v1/items/{id}", "GET /v1/items/{key}")
@@ -64,3 +70,23 @@ def test_different_operations_get_different_keys():
     assert operation_key(first) != operation_key(second)
     # Метод — тоже часть личности: читать и создавать по одному пути это разные узлы.
     assert operation_key("GET /v1/items") != operation_key("POST /v1/items")
+
+
+def test_openapi_loader_and_concrete_url_resolution_stay_in_the_family(tmp_path):
+    spec = tmp_path / "openapi.yaml"
+    spec.write_text(
+        "openapi: 3.0.0\n"
+        "info: {title: Example, version: '1.0'}\n"
+        "paths:\n"
+        "  /v1/items/{itemId}:\n"
+        "    get:\n"
+        "      responses:\n"
+        "        '200': {description: ok}\n",
+        encoding="utf-8",
+    )
+    paths = load_openapi_paths({"example": ("local", str(spec))})
+
+    assert operation_from_concrete("GET", "/v1/items/42", paths) == "GET /v1/items/{itemId}"
+    with pytest.raises(ValueError) as error:
+        operation_from_concrete("GET", "/missing?token=do-not-echo", paths)
+    assert "do-not-echo" not in str(error.value)

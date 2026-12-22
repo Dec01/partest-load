@@ -206,6 +206,26 @@ def test_raw_results_are_saved_only_when_asked(tmp_path):
     assert len(stored["raw_results"]) == 5
 
 
+def test_raw_results_are_redacted_at_the_persistence_boundary(tmp_path):
+    raw = [{
+        **_raw(0),
+        "url": "https://user:password@service.invalid/v1/items?token=url-secret",
+        "payload": {"password": "body-secret", "nested": {"api_token": "nested-secret"}},
+        "error": "Authorization: Bearer response-secret",
+        "headers": {"Authorization": "Bearer header-secret", "X-Request-ID": "safe"},
+    }]
+
+    saved = _save(tmp_path, raw_results=raw, save_raw=True)
+    text = saved.path.read_text(encoding="utf-8")
+    stored = json.loads(text)["raw_results"][0]
+
+    for secret in ("user:password", "url-secret", "body-secret", "nested-secret",
+                   "response-secret", "header-secret"):
+        assert secret not in text
+    assert stored["url"] == "https://service.invalid/v1/items"
+    assert stored["headers"]["X-Request-ID"] == "safe"
+
+
 def test_unknown_fields_of_a_raw_result_survive_saving(tmp_path):
     """Воркер дописывает к результату поля, которых схема не знает: их нельзя терять.
 

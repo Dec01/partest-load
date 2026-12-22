@@ -105,6 +105,8 @@ class RunMetrics:
     time_to_first_error_sec: Optional[float] = None
     degradation_slope_pct_per_min: float = 0.0
     degradation_status: str = "stable"
+    # Whether the window actually produced a slope; the numeric default alone cannot say it.
+    degradation_measured: bool = False
 
     @classmethod
     def from_results(cls, results: List[dict], wall_time: float) -> "RunMetrics":
@@ -146,6 +148,7 @@ class RunMetrics:
         if slope is not None:
             m.degradation_slope_pct_per_min = slope
             m.degradation_status = degradation_status(slope)
+            m.degradation_measured = True
         return m
 
 

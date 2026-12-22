@@ -14,6 +14,8 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 
 import httpx
 
+from partest.http import Config
+
 from ..configs.endpoints import BODY_METHODS, EndpointConfig
 
 log = logging.getLogger(__name__)
@@ -49,7 +51,7 @@ def create_http_client(
     )
     default_headers = {
         "User-Agent": "partest-load/1.0",
-        "Accept": "application/json",
+        **Config().get_headers(["Accept"]),
         "Accept-Encoding": "gzip, deflate, br",
     }
     if headers:
@@ -108,6 +110,10 @@ async def make_single_request(
 
     method = endpoint_cfg.method.upper()
     timeout = endpoint_cfg.timeout
+    request_headers = endpoint_cfg.headers or None
+    if endpoint_cfg.token_manager is not None:
+        token = await endpoint_cfg.token_manager.get_access_token(role=endpoint_cfg.token_role)
+        request_headers = Config.apply_token(endpoint_cfg.headers, token)
 
     start_perf = time.perf_counter()
     result: Dict[str, Any] = {
@@ -130,7 +136,7 @@ async def make_single_request(
             url,
             json=payload if method in BODY_METHODS else None,
             params=endpoint_cfg.query_params,
-            headers=endpoint_cfg.headers or None,
+            headers=request_headers,
             timeout=timeout,
             **auth_kw,
         )

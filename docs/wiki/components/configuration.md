@@ -1,8 +1,8 @@
 ---
 title: Конфигурация и командная строка
 status: current
-verified: 2026-10-18
-sources: [partest_load/reporting/generator.py, partest_load/storage/result_store.py, partest_load/core/runner.py, partest_load/core/worker.py, partest_load/cli.py, partest_load/configs/endpoints.py, partest_load/configs/profiles.py, partest_load/engines/base.py, partest_load/engines/stress.py, partest_load/engines/batch.py, partest_load/core/client.py]
+verified: 2026-12-21
+sources: [partest_load/reporting/generator.py, partest_load/storage/result_store.py, partest_load/storage/redaction.py, partest_load/artifacts.py, partest_load/operation.py, partest_load/core/runner.py, partest_load/core/worker.py, partest_load/cli.py, partest_load/configs/endpoints.py, partest_load/configs/profiles.py, partest_load/engines/base.py, partest_load/engines/stress.py, partest_load/engines/batch.py, partest_load/core/client.py]
 audience: agent
 ---
 
@@ -20,6 +20,8 @@ YAML-отображение «ключ → описание»; ключ — то
 | Ключ | Что делает |
 |---|---|
 | `name`, `method`, `headers`, `query_params`, `timeout` | как называются |
+| `token_manager`, `token_role` | необязательный внедряемый `partest.TokenManager`; токен запрашивается через `get_access_token(role=…)`, применяется `Config.apply_token`, менеджер и кэш не попадают в снимок |
+| `creates_data` | при `true` каждый вариант обязан нести `partest.data_marker.TEST_MARKER` в теле/параметрах; очистка остаётся на стороне потребителя |
 | `base_url` | база без `?query` и `#fragment`, в том числе пустых (ошибка разбора). `user:password@` уходит только Basic-авторизацией на каждый запрос (`EndpointConfig.basic_auth()`; пустые логин и пароль — без авторизации, явный `Authorization` не перекрывается). Наружу адрес выходит без него и без `?query`/`#fragment` — `url()`, журнал, вывод, файл прогона, `repr`, — как бы описание ни получило адрес (разбор, присваивание, `model_copy`, `model_construct`); `model_dump()` отдаёт поле как задано |
 | `path` | путь; может содержать `{placeholders}`. Операция прогона — `МЕТОД` и этот путь **шаблоном** |
 | `path_params` | значения `{placeholders}`, общие для всех вариантов |
@@ -146,6 +148,8 @@ p99, максимум, среднее, наклон деградации, пор
 | `--endpoints FILE`, `--endpoint KEY`, `--profile FILE` | обязательны для прогона |
 | `--profile-name NAME` | имя профиля в путях результатов; по умолчанию — имя файла |
 | `--results-root DIR` | куда писать прогоны |
+| `--atlas-artifact FILE` | после прогона дописать компактный замер в `load.profile`, без raw |
+| `--atlas-keep-runs N` | сколько последних прогонов держать в артефакте (по умолчанию 10; 0 — все) |
 | `--dry-run` | разобрать, проверить имена, операцию и `{placeholders}`, показать конфигурацию и план — и ничего не отправить |
 | `--save-raw` | сохранить сырые результаты (см. ниже) |
 | `--report FILE`, `--report-only`, `--plotly-js FILE` | дашборд, см. [[components/overview]] |
@@ -162,16 +166,13 @@ stress — удержание на уровне отказа (`hold_after_breaki
 включая значения `query_params`, а `h2`/`hpack` на `DEBUG` — заголовки, в том числе
 `Authorization`. Кто зовёт библиотеку из своего кода, настраивает их сам.
 
-**`--save-raw` пишет без маскировки.** В файл прогона уходят тела запросов целиком
-(`payload`), до 500 символов тела ответа на каждую ошибку (`error`) и адрес каждого запроса
-(`url`) с подставленными значениями `path_params` (учётных данных базы в адресе нет); у
-снятых на выдержке (`cancelled`) тело варианта тоже есть. Там бывают
-учётные и персональные данные. Команда печатает предупреждение в stderr при включении, до
-нагрузки; справка говорит то же. Через API (`save_run_results(save_raw=True)`) то же
-сказано в докстринге, без предупреждения: флаг передаёт сам вызывающий, а запись идёт после
-нагрузки. Адрес с `path_params` уходит и в журнал: `DEBUG` для ответа не-2xx, `WARNING` для
-неожиданной ошибки запроса. Маскировки нет: своей здесь быть не должно, а `partest.redact` пока
-не подключён — см. [[status]]. Формат сырых результатов от этого не менялся.
+**`--save-raw` остаётся opt-in, но теперь всё проходит `partest.redact`.** Тело и вложенные
+значения — `redact_mapping` (с дополнением `api_token`), свободный текст ошибки —
+`redact_text`, URL — `redact_url` (без учётных данных, query и fragment), заголовки —
+`redact_headers`. Снимаются секреты, а не произвольные бизнес-данные: файл и дашборд по-прежнему
+не публикуют как есть. Команда предупреждает до нагрузки; через API флаг передаёт вызывающий.
+Адрес с `path_params` уходит и в журнал: `DEBUG` для ответа не-2xx, `WARNING` для неожиданной
+ошибки запроса. Формат полей raw не менялся, изменилась безопасность их значений.
 
 Предупреждения схемы (`ConfigKeyWarning`: `batch_mode` или `repeat_count` не по умолчанию,
 `full_url` в теле) командная строка печатает строкой в stderr с именем файла — и тогда, когда разбор упал; прогон они не останавливают. Через API это

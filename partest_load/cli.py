@@ -81,12 +81,14 @@ def build_parser() -> argparse.ArgumentParser:
                              "по умолчанию — имя файла профиля без расширения")
     parser.add_argument("--results-root", type=Path, default=Path("load-results"),
                         metavar="DIR", help="Куда писать результаты прогонов")
+    parser.add_argument("--atlas-artifact", type=Path, metavar="FILE",
+                        help="Дополнительно дописать компактный замер в load.profile (без raw)")
+    parser.add_argument("--atlas-keep-runs", type=int, default=10, metavar="N",
+                        help="Сколько последних прогонов держать в load.profile; 0 — все")
     parser.add_argument("--save-raw", action="store_true",
-                        help="Сохранить сырые результаты запросов. Без них не будет графиков, "
-                             "но на длинном прогоне это сотни мегабайт. ВНИМАНИЕ: в файл "
-                             "прогона уходят тела запросов целиком и до 500 символов тела "
-                             "ответа на каждую ошибку, без маскировки — там бывают учётные "
-                             "и персональные данные")
+                        help="Сохранить результаты запросов после partest.redact. Без них не "
+                             "будет графиков, а на длинном прогоне это сотни мегабайт. Секреты "
+                             "маскируются, но произвольные бизнес-данные не обезличиваются")
     parser.add_argument("--dry-run", action="store_true",
                         help="Разобрать и показать конфигурацию, ничего не отправлять")
     parser.add_argument("--report", type=Path, metavar="FILE",
@@ -108,15 +110,12 @@ def _profile_name(args: argparse.Namespace) -> str:
     return args.profile_name or args.profile.stem
 
 
-# Печатается при `--save-raw` до нагрузки, а не после: узнавать о том, что в файле лежат
-# чужие данные, полезно до того, как он появился. Маскировки здесь нет намеренно — своей
-# быть не должно (секреты редактирует `partest.redact`), а подключение `partest` пока не
-# сделано: его импорт тянет за собой загрузку конфигурации набора тестов.
+# Печатается при `--save-raw` до нагрузки. `partest.redact` маскирует секреты на границе
+# записи, но не обезличивает произвольные бизнес-данные: предупреждение остаётся честным.
 _SAVE_RAW_WARNING = (
-    "ВНИМАНИЕ: --save-raw пишет в файл прогона тела запросов целиком, до 500 символов "
-    "тела ответа на каждую ошибку и адрес каждого запроса с подставленными значениями "
-    "path_params — без маскировки. Там бывают учётные данные и чужие персональные данные: "
-    "файл прогона и собранный по нему дашборд не публикуйте и не передавайте как есть."
+    "ВНИМАНИЕ: --save-raw пишет в файл прогона тела запросов, до 500 символов ответа на "
+    "каждую ошибку и путь каждого запроса с path_params. Секреты маскируются через partest.redact, но "
+    "произвольные бизнес-данные не обезличиваются: файл и дашборд не публикуйте как есть."
 )
 
 
@@ -258,12 +257,24 @@ def _run(endpoint_cfg: EndpointConfig, profile, args: argparse.Namespace) -> int
     latest = get_latest_run_path(args.results_root, operation, _profile_name(args))
     if latest is not None:
         print(f"Последний прогон этой операции: {latest}")
+    if args.atlas_artifact:
+        from .artifacts import append_load_profile, record_from_run
+
+        stored = json.loads(saved.path.read_text(encoding="utf-8"))
+        append_load_profile(
+            args.atlas_artifact,
+            [record_from_run(stored)],
+            keep_runs=args.atlas_keep_runs,
+        )
+        print(f"Артефакт load.profile дополнен: {args.atlas_artifact}")
     return EXIT_OK
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.atlas_keep_runs < 0:
+        parser.error("--atlas-keep-runs не может быть отрицательным")
     logging.basicConfig(level=getattr(logging, args.log_level),
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     # httpx и httpcore на INFO пишут каждый запрос с полным адресом, включая значения

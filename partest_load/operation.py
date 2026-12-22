@@ -69,3 +69,26 @@ def operation_key(operation: str) -> str:
     digest = hashlib.sha256(operation.encode("utf-8")).hexdigest()[:8]
     readable = _UNSAFE.sub("-", operation.lower()).strip("-")[:KEY_READABLE_LIMIT].strip("-")
     return f"{readable}-{digest}" if readable else digest
+
+
+def load_openapi_paths(swagger_files, *, auth=None):
+    """Load operations through partest's OpenAPI owner, only when explicitly called.
+
+    ``swagger_files`` has the family shape ``name -> (\"local\" | \"url\", source)``.
+    Credentials are source-scoped by partest and never returned by this module.
+    """
+    from partest.parparser import SwaggerSettings
+
+    return SwaggerSettings(swagger_files, auth=auth).collect_paths_info()
+
+
+def operation_from_concrete(method: str, concrete_url: str, paths_info) -> str:
+    """Resolve a request path to its OpenAPI template through ``partest.path_match``."""
+    from partest.path_match import resolve_endpoint_template
+
+    template = resolve_endpoint_template(method, concrete_url, paths_info)
+    if template is None:
+        # Do not echo a concrete URL: query values and business identifiers are not errors'
+        # safest payload. The caller still gets the method and the fact of no match.
+        raise ValueError(f"операция {str(method).upper()} не найдена в OpenAPI для этого пути")
+    return normalize_operation(method, template)

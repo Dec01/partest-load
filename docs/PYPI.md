@@ -57,11 +57,10 @@ partest-load \
 for `stress`, the hold after a breach — without sending a single request.
 `--report-only` rebuilds the dashboard from runs already on disk.
 
-**`--save-raw` writes request bodies in full, up to 500 characters of the response body for
-every failed request and each request URL with its `path_params` values into the run file,
-unmasked** — `cancelled` measurements included, with their variant's body. They may hold credentials and
-personal data; the command warns when the flag is on. Do not publish or hand over such a run
-file, or the dashboard built from it, as is.
+**`--save-raw` remains opt-in and is redacted at the write boundary.** Request bodies, nested
+values, error text, URLs and headers pass through `partest.redact`; cancelled measurements follow
+the same rule. This is secret masking, not business-data anonymization: do not publish or hand
+over such a run file, or the dashboard built from it, as is.
 
 **Load is sent only on an explicit command** — no warm-up on import, no background requests.
 A tool that can hit a stand by accident does not get installed.
@@ -102,11 +101,11 @@ says on the page why there are no charts.
 ## Early days
 
 The `0.x` line: a breaking change bumps the minor number and is listed under "Сломано" in the
-changelog. Not yet implemented, and not to be relied upon: the `load.profile` artifact export
-(`artifacts.py` does not exist — the run result is read by the dashboard only), reuse of
-`partest` for authentication, headers, the endpoint list and secret redaction (so
-`--save-raw` output is not masked), environment variables in the YAML files, and switching
-TLS verification off.
+changelog. `load.profile` is exported explicitly through partest-atlas with `artifacts.py` or
+`--atlas-artifact`; raw requests stay out of it. Authentication uses the injected family
+`TokenManager` and `http.Config`, OpenAPI/path matching and test-data markers come from partest,
+and optional raw results are redacted at the persistence boundary. Environment variables in
+YAML and switching TLS verification off through configuration are not implemented.
 
 The run record format is `2.0`.
 

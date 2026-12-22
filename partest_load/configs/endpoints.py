@@ -23,6 +23,8 @@ from pydantic import (
     model_validator,
 )
 
+from partest.data_marker import TEST_MARKER
+
 from ..operation import normalize_operation
 
 HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE"]
@@ -144,6 +146,17 @@ def payload_label(payload: Optional[Dict[str, Any]]) -> str:
     return "поля: " + ", ".join(str(name) for name in names) + tail
 
 
+def _contains_test_marker(value: Any) -> bool:
+    """Whether a payload declares data owned by the test suite, without printing values."""
+    if isinstance(value, str):
+        return TEST_MARKER in value
+    if isinstance(value, Mapping):
+        return any(_contains_test_marker(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_contains_test_marker(item) for item in value)
+    return False
+
+
 class PayloadVariant(BaseModel):
     """Один вариант запроса. Варианты ротируются по кругу, поровну.
 
@@ -184,12 +197,19 @@ class EndpointConfig(BaseModel):
     )
     method: HttpMethod = "POST"
     headers: Dict[str, str] = Field(default_factory=dict)
+    # Optional injected family TokenManager. Excluded from every snapshot and dump; the
+    # manager itself and its cached credentials never become artifact data.
+    token_manager: Any = Field(default=None, exclude=True)
+    token_role: Optional[str] = None
     query_params: Optional[Dict[str, Union[str, int, float, bool]]] = None
     payloads: List[PayloadVariant] = Field(
         default_factory=lambda: [PayloadVariant(body={})],
         description="Варианты запроса: тело (для POST/PUT/PATCH) и значения параметров пути",
     )
     timeout: float = Field(15.0, ge=1.0, le=120.0)
+    # Opt-in declaration: every variant creates test-owned data and must carry TEST_MARKER.
+    # Cleanup itself belongs to the consumer and is never triggered by this package.
+    creates_data: bool = False
     # Ядром не читаются — см. _IGNORED_ENDPOINT_KEYS. Оставлены, чтобы старые файлы
     # разбирались, и предупреждают, если заданы.
     batch_mode: bool = Field(default=False, description="Не используется: см. профиль batch")
@@ -246,11 +266,28 @@ class EndpointConfig(BaseModel):
 
     @model_validator(mode="after")
     def _ensure_payloads(self) -> "EndpointConfig":
+        if self.token_manager is not None and not callable(
+            getattr(self.token_manager, "get_access_token", None)
+        ):
+            raise ValueError("token_manager должен предоставлять async get_access_token()")
         if not self.payloads:
             if self.method in BODY_METHODS:
                 raise ValueError("Для POST/PUT/PATCH нужен хотя бы один payload")
             # Один пустой вариант: воркеру нужно что-то ротировать, даже когда тела нет.
             object.__setattr__(self, "payloads", [PayloadVariant(body=None)])
+        if self.creates_data:
+            for index, variant in enumerate(self.payloads, 1):
+                owned_values = (
+                    variant.body,
+                    variant.path_params,
+                    self.path_params,
+                    self.query_params,
+                )
+                if not any(_contains_test_marker(value) for value in owned_values):
+                    raise ValueError(
+                        f"creates_data: вариант {index} не содержит TEST_MARKER; "
+                        "очистка таких данных была бы небезопасной"
+                    )
         self._check_path_params()
         return self
 
